@@ -47,6 +47,20 @@
     "shape": "iso-cubes"
   },
   {
+    "id": "postmarketos",
+    "name": "postmarketOS",
+    "basedOn": ["Alpine"],
+    "init": ["OpenRC", "systemd"],
+    "pkg": ["apk"],
+    "de": ["Phosh", "KDE Plasma Mobile", "Sway", "GNOME"],
+    "releaseModel": "Rolling",
+    "arch": ["ARM64", "x86_64"],
+    "year": 2017,
+    "origin": { "ru": "Нидерланды / Международный", "en": "Netherlands / Global" },
+    "colors": ["#009900", "#006600"],
+    "shape": "tri-nodes"
+  },
+  {
     "id": "debian",
     "name": "Debian",
     "basedOn": [
