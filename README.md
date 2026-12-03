@@ -1,4 +1,4 @@
-![DistroGuess](Untitled-1.webp)
+![DistroGuess](image.webp)
 ### DistroGuess
 
 > Wordle-style игра про угадывания linux дистрибутивов
