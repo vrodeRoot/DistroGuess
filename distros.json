@@ -61,6 +61,20 @@
     "shape": "tri-nodes"
   },
   {
+    "id": "q4os",
+    "name": "Q4OS",
+    "basedOn": ["Debian"],
+    "init": ["systemd"],
+    "pkg": ["apt", "dpkg"],
+    "de": ["Trinity", "KDE Plasma"],
+    "releaseModel": "Fixed",
+    "arch": ["x86_64", "ARM64", "i686"],
+    "year": 2013,
+    "origin": { "ru": "Германия", "en": "Germany" },
+    "colors": ["#1E40AF", "#1E3A8A"],
+    "shape": "core-rings"
+  },
+  {
     "id": "debian",
     "name": "Debian",
     "basedOn": [
