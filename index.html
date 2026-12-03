@@ -12,6 +12,12 @@
     <meta name="robots" content="index, follow">
     <meta name="theme-color" content="#121316">
 
+    <!-- PWA Manifest & Icons -->
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23121316'/%3E%3Crect x='10' y='14' width='44' height='36' rx='6' fill='none' stroke='%23ECEEF2' stroke-width='4'/%3E%3Cpath d='M20 26L28 32L20 38' fill='none' stroke='%23ECEEF2' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='33' y1='38' x2='43' y2='38' stroke='%23ECEEF2' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
     <!-- Open Graph -->
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="DistroGuess">
@@ -51,29 +57,31 @@
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,350,0,0" rel="stylesheet" />
 
     <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['IBM Plex Sans', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-                        mono: ['IBM Plex Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
-                    },
-                    colors: {
-                        ui: {
-                            bg: 'rgb(var(--bg-rgb) / <alpha-value>)',
-                            surface: 'rgb(var(--surface-rgb) / <alpha-value>)',
-                            raised: 'rgb(var(--raised-rgb) / <alpha-value>)',
-                            hover: 'rgb(var(--hover-rgb) / <alpha-value>)',
-                            text: 'rgb(var(--text-rgb) / <alpha-value>)',
-                            muted: 'rgb(var(--muted-rgb) / <alpha-value>)',
-                            subtle: 'rgb(var(--subtle-rgb) / <alpha-value>)',
-                            accent: 'rgb(var(--accent-rgb) / <alpha-value>)',
-                            onAccent: 'rgb(var(--on-accent-rgb) / <alpha-value>)',
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = {
+                darkMode: 'class',
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['IBM Plex Sans', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                            mono: ['IBM Plex Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                        },
+                        colors: {
+                            ui: {
+                                bg: 'rgb(var(--bg-rgb) / <alpha-value>)',
+                                surface: 'rgb(var(--surface-rgb) / <alpha-value>)',
+                                raised: 'rgb(var(--raised-rgb) / <alpha-value>)',
+                                hover: 'rgb(var(--hover-rgb) / <alpha-value>)',
+                                text: 'rgb(var(--text-rgb) / <alpha-value>)',
+                                muted: 'rgb(var(--muted-rgb) / <alpha-value>)',
+                                subtle: 'rgb(var(--subtle-rgb) / <alpha-value>)',
+                                accent: 'rgb(var(--accent-rgb) / <alpha-value>)',
+                                onAccent: 'rgb(var(--on-accent-rgb) / <alpha-value>)',
+                            }
                         }
                     }
                 }
-            }
+            };
         }
     </script>
 
@@ -190,6 +198,7 @@
                 <div class="flex items-baseline gap-2">
                     <h1 class="text-base font-semibold tracking-tight text-ui-text">DistroGuess</h1>
                     <span id="dailyBadge" class="text-xs font-mono text-ui-muted">#1</span>
+                    <span id="offlineBadge" class="hidden px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30 font-mono text-[10px]">OFFLINE</span>
                 </div>
             </div>
 
@@ -286,7 +295,7 @@
 
         <!-- Comparison Matrix -->
         <div class="w-full flex flex-col gap-2">
-            <!-- Desktop Column Headers (Sentence case, no uppercase tracking) -->
+            <!-- Desktop Column Headers -->
             <div id="tableHeaderRow" class="hidden lg:grid grid-cols-8 gap-2 px-3 py-2 rounded-lg bg-ui-raised border border-hairline text-ui-muted text-xs font-medium text-center items-center">
                 <!-- Populated via JS -->
             </div>
@@ -430,7 +439,7 @@
 
     <script>
         /* ============================================================================
-         * 0. SAFE STORAGE HELPER
+         * 0. SAFE STORAGE HELPER & OFFLINE STATUS
          * ============================================================================ */
         const memoryStore = Object.create(null);
         function safeGetItem(key) {
@@ -448,23 +457,100 @@
             }
         }
 
+        function registerServiceWorker() {
+            if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
+                navigator.serviceWorker.register('./sw.js').catch((err) => {
+                    console.warn('Service Worker не зарегистрирован:', err);
+                });
+            }
+        }
+
+        function updateOnlineIndicator() {
+            if (!DOM.offlineBadge) return;
+            const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+            DOM.offlineBadge.classList.toggle('hidden', !isOffline);
+        }
+
         /* ============================================================================
-         * 1. DISTRO DATABASE (LOADED FROM distros.json) & O(1) LOOKUP INDEX
+         * 1. DISTRO DATABASE VALIDATION, FALLBACK & O(1) LOOKUP INDEX
          * ============================================================================ */
+        const DISTRO_CACHE_KEY = 'distroguess_db_backup_v1';
+        const MINIMAL_FALLBACK_DISTROS = [
+            { id: 'ubuntu', name: 'Ubuntu', basedOn: ['Debian'], init: ['systemd'], pkg: ['apt', 'dpkg', 'snap'], de: ['GNOME'], releaseModel: 'Fixed', arch: ['x86_64', 'ARM64'], year: 2004, origin: { ru: 'Остров Мэн / Британия', en: 'Isle of Man / UK' }, colors: ['#E95420', '#77216F'], shape: 'tri-nodes' },
+            { id: 'debian', name: 'Debian', basedOn: ['Independent'], init: ['systemd'], pkg: ['apt', 'dpkg'], de: ['GNOME', 'KDE Plasma', 'Xfce'], releaseModel: 'Fixed', arch: ['x86_64', 'ARM64', 'i686'], year: 1993, origin: { ru: 'США', en: 'USA' }, colors: ['#A80030', '#D70A53'], shape: 'spiral-arc' },
+            { id: 'arch', name: 'Arch Linux', basedOn: ['Independent'], init: ['systemd'], pkg: ['pacman'], de: ['None (DIY)'], releaseModel: 'Rolling', arch: ['x86_64'], year: 2002, origin: { ru: 'Канада', en: 'Canada' }, colors: ['#1793D1', '#0B4F6C'], shape: 'peak-triangle' },
+            { id: 'fedora', name: 'Fedora', basedOn: ['Independent'], init: ['systemd'], pkg: ['dnf', 'rpm', 'flatpak'], de: ['GNOME', 'KDE Plasma'], releaseModel: 'Fixed', arch: ['x86_64', 'ARM64'], year: 2003, origin: { ru: 'США', en: 'USA' }, colors: ['#3C6EB4', '#294172'], shape: 'infinity-loop' }
+        ];
+
         let DISTROS = [];
         const DISTRO_MAP = new Map();
+        let activeDataSource = 'network'; // 'network' | 'local-backup' | 'embedded-fallback'
 
-        async function loadDistros() {
-            const response = await fetch('./distros.json', { cache: 'no-cache' });
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
-            }
-            const data = await response.json();
-            if (!Array.isArray(data) || data.length === 0) {
-                throw new Error('Empty or invalid distros.json');
+        function validateAndNormalizeDistros(rawData) {
+            if (!Array.isArray(rawData)) {
+                throw new Error('Root JSON must be an array');
             }
 
-            DISTROS = data;
+            const seenIds = new Set();
+            const validList = [];
+
+            for (let i = 0; i < rawData.length; i++) {
+                const item = rawData[i];
+                if (!item || typeof item !== 'object') continue;
+
+                const id = typeof item.id === 'string' ? item.id.trim() : '';
+                const name = typeof item.name === 'string' ? item.name.trim() : '';
+                if (!id || !name || seenIds.has(id)) continue;
+
+                const basedOn = Array.isArray(item.basedOn) && item.basedOn.length ? item.basedOn.map(String) : ['Independent'];
+                const init = Array.isArray(item.init) && item.init.length ? item.init.map(String) : ['systemd'];
+                const pkg = Array.isArray(item.pkg) && item.pkg.length ? item.pkg.map(String) : ['unknown'];
+                const de = Array.isArray(item.de) && item.de.length ? item.de.map(String) : ['None (DIY)'];
+                const arch = Array.isArray(item.arch) && item.arch.length ? item.arch.map(String) : ['x86_64'];
+                const releaseModel = ['Fixed', 'Rolling', 'Hybrid'].includes(item.releaseModel) ? item.releaseModel : 'Fixed';
+                const year = Number.isFinite(Number(item.year)) && Number(item.year) >= 1990 && Number(item.year) <= 2100
+                    ? Math.trunc(Number(item.year))
+                    : 2000;
+
+                const originObj = item.origin && typeof item.origin === 'object' ? item.origin : {};
+                const origin = {
+                    ru: typeof originObj.ru === 'string' && originObj.ru.trim() ? originObj.ru.trim() : 'Международный',
+                    en: typeof originObj.en === 'string' && originObj.en.trim() ? originObj.en.trim() : 'Global'
+                };
+
+                const colors = Array.isArray(item.colors) && item.colors.length >= 1
+                    ? [String(item.colors[0]), String(item.colors[1] || item.colors[0])]
+                    : ['#334155', '#1E293B'];
+
+                const shape = typeof item.shape === 'string' && item.shape.trim() ? item.shape.trim() : 'paw-badge';
+
+                seenIds.add(id);
+                validList.push({
+                    id,
+                    name,
+                    basedOn,
+                    init,
+                    pkg,
+                    de,
+                    releaseModel,
+                    arch,
+                    year,
+                    origin,
+                    colors,
+                    shape
+                });
+            }
+
+            if (validList.length === 0) {
+                throw new Error('No valid distro records found in JSON');
+            }
+
+            return validList;
+        }
+
+        function applyDistrosDataset(validList, sourceName) {
+            DISTROS = validList;
+            activeDataSource = sourceName;
             DISTRO_MAP.clear();
             for (const d of DISTROS) {
                 d._searchIndex = [
@@ -479,6 +565,41 @@
                     d.origin.en
                 ].join(' ').toLowerCase();
                 DISTRO_MAP.set(d.id, d);
+            }
+        }
+
+        async function loadDistros() {
+            try {
+                const response = await fetch('./distros.json', { cache: 'no-cache' });
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                const rawJson = await response.json();
+                const validated = validateAndNormalizeDistros(rawJson);
+
+                applyDistrosDataset(validated, 'network');
+                safeSetItem(DISTRO_CACHE_KEY, JSON.stringify(validated));
+                return;
+            } catch (networkOrValidationErr) {
+                console.warn('Не удалось загрузить или проверить ./distros.json, пробуем резервную копию:', networkOrValidationErr);
+
+                // Fallback #1: резервная копия в localStorage от прошлой успешной загрузки
+                const savedBackup = safeGetItem(DISTRO_CACHE_KEY);
+                if (savedBackup) {
+                    try {
+                        const parsedBackup = JSON.parse(savedBackup);
+                        const validatedBackup = validateAndNormalizeDistros(parsedBackup);
+                        applyDistrosDataset(validatedBackup, 'local-backup');
+                        return;
+                    } catch (backupErr) {
+                        console.warn('Резервная копия в хранилище повреждена:', backupErr);
+                    }
+                }
+
+                // Fallback #2: встроенный минимальный набор, если открыто локально без HTTP или сеть недоступна
+                const validatedFallback = validateAndNormalizeDistros(MINIMAL_FALLBACK_DISTROS);
+                applyDistrosDataset(validatedFallback, 'embedded-fallback');
+                throw networkOrValidationErr;
             }
         }
 
@@ -568,6 +689,7 @@
                     winDesc: (name, tries) => `Загаданный дистрибутив: ${name}. Попыток: ${tries}.`,
                     loseDesc: (name) => `Загаданный дистрибутив: ${name}.`,
                     nextDailyIn: 'Следующее задание через',
+                    newDailyReady: 'Доступно новое задание дня!',
                     shareBtn: 'Поделиться',
                     nextDistroBtn: 'Следующий',
                     copiedToast: 'Результат скопирован в буфер обмена',
@@ -642,6 +764,7 @@
                     winDesc: (name, tries) => `Target distribution: ${name}. Solved in ${tries} attempts.`,
                     loseDesc: (name) => `Target distribution: ${name}.`,
                     nextDailyIn: 'Next daily challenge in',
+                    newDailyReady: 'New daily challenge is ready!',
                     shareBtn: 'Share',
                     nextDistroBtn: 'Next',
                     copiedToast: 'Result copied to clipboard',
@@ -705,7 +828,7 @@
         }
 
         /* ============================================================================
-         * 4. GAME STATE & DETERMINISTIC DAILY SEED
+         * 4. GAME STATE, DETERMINISTIC DAILY SEED & MIDNIGHT ROLLOVER WATCHER
          * ============================================================================ */
         const state = {
             lang: safeGetItem('distroguess_lang') || 'ru',
@@ -735,6 +858,7 @@
 
         const DOM = {};
         let countdownTimerId = null;
+        let midnightWatcherId = null;
         let toastTimerId = null;
 
         function mulberry32(a) {
@@ -802,6 +926,29 @@
             } else {
                 pickRandomEndlessTarget();
             }
+
+            startMidnightWatcher();
+        }
+
+        function checkDailyRollover() {
+            if (!state.ready) return;
+            const today = getTodayInfo();
+            if (state.daily.dateKey && state.daily.dateKey !== today.dateKey) {
+                resetDailyToToday(today);
+                renderAllUI(false);
+                showToast(getLocalization()[state.lang].newDailyReady);
+            }
+        }
+
+        function startMidnightWatcher() {
+            if (midnightWatcherId) return;
+            midnightWatcherId = setInterval(checkDailyRollover, 5000);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    checkDailyRollover();
+                }
+            });
+            window.addEventListener('focus', checkDailyRollover);
         }
 
         function applyThemeClass() {
@@ -1350,10 +1497,47 @@
             const now = new Date();
             const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
             const diff = Math.max(0, tomorrow - now);
+
+            if (diff <= 0) {
+                checkDailyRollover();
+                return;
+            }
+
             const hrs = String(Math.floor(diff / 3600000)).padStart(2, '0');
             const mins = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
             const secs = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
             DOM.dailyCountdown.textContent = `${getLocalization()[state.lang].nextDailyIn} ${hrs}:${mins}:${secs}`;
+        }
+
+        async function bootstrapApp() {
+            DOM.distroCatalogGrid.innerHTML = `
+                <div class="col-span-full py-4 text-center text-xs text-ui-subtle">
+                    ${state.lang === 'ru' ? 'Загрузка базы дистрибутивов...' : 'Loading distribution database...'}
+                </div>
+            `;
+
+            try {
+                await loadDistros();
+                state.ready = true;
+                state.lastRenderedLang = '';
+                initGameState();
+                renderAllUI(false);
+            } catch (err) {
+                console.warn('Задействован резервный режим загрузки базы:', err);
+                state.ready = true;
+                state.lastRenderedLang = '';
+                initGameState();
+                renderAllUI(false);
+
+                const noticeText = activeDataSource === 'local-backup'
+                    ? (state.lang === 'ru'
+                        ? 'Офлайн-режим: загружена сохранённая копия базы'
+                        : 'Offline mode: loaded cached distribution database')
+                    : (state.lang === 'ru'
+                        ? 'distros.json недоступен: загружен базовый набор (4 дистрибутива)'
+                        : 'distros.json unavailable: loaded minimal fallback (4 distros)');
+                showToast(noticeText);
+            }
         }
 
         /* ============================================================================
@@ -1361,7 +1545,7 @@
          * ============================================================================ */
         function cacheDOMElements() {
             const ids = [
-                'dailyBadge', 'modeDailyBtn', 'modeEndlessBtn', 'modeDailyLabel', 'modeEndlessLabel',
+                'dailyBadge', 'offlineBadge', 'modeDailyBtn', 'modeEndlessBtn', 'modeDailyLabel', 'modeEndlessLabel',
                 'newEndlessBtn', 'newGameBtnText', 'giveUpBtn', 'giveUpBtnText', 'aboutBtnLabel',
                 'langBadge', 'themeIcon', 'legendExact', 'legendPartial', 'legendWrong',
                 'attemptsCounter', 'winBanner', 'winLogoContainer', 'winTitle', 'winDesc',
@@ -1384,23 +1568,18 @@
         window.addEventListener('DOMContentLoaded', async () => {
             cacheDOMElements();
             applyThemeClass();
+            registerServiceWorker();
 
-            try {
-                await loadDistros();
-                state.ready = true;
-                initGameState();
-                renderAllUI(false);
-            } catch (err) {
-                console.error('Ошибка загрузки distros.json:', err);
-                DOM.availableCountBadge.textContent = '0';
-                DOM.distroCatalogGrid.innerHTML = `
-                    <div class="col-span-full py-4 text-center text-xs text-rose-500">
-                        ${state.lang === 'ru'
-                            ? 'Не удалось загрузить distros.json. Убедитесь, что файл лежит рядом с index.html и страница открыта через HTTP-сервер.'
-                            : 'Failed to load distros.json. Ensure it sits next to index.html and is served over HTTP.'}
-                    </div>
-                `;
-            }
+            updateOnlineIndicator();
+            window.addEventListener('online', () => {
+                updateOnlineIndicator();
+                if (activeDataSource !== 'network') {
+                    bootstrapApp();
+                }
+            });
+            window.addEventListener('offline', updateOnlineIndicator);
+
+            await bootstrapApp();
 
             // Event delegation for catalog selection
             DOM.distroCatalogGrid.addEventListener('click', (e) => {
