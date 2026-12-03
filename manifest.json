@@ -1,0 +1,18 @@
+{
+"name": "DistroGuess — Угадай дистрибутив Linux",
+"short_name": "DistroGuess",
+"description": "Ежедневная и бесконечная игра на дедукцию по дистрибутивам Linux.",
+"start_url": "./index.html",
+"scope": "./",
+"display": "standalone",
+"background_color": "#121316",
+"theme_color": "#121316",
+"icons": [
+{
+"src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23121316'/%3E%3Crect x='10' y='14' width='44' height='36' rx='6' fill='none' stroke='%23ECEEF2' stroke-width='4'/%3E%3Cpath d='M20 26L28 32L20 38' fill='none' stroke='%23ECEEF2' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='33' y1='38' x2='43' y2='38' stroke='%23ECEEF2' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E",
+"sizes": "any",
+"type": "image/svg+xml",
+"purpose": "any maskable"
+}
+]
+}
