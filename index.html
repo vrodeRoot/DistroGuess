@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru" class="dark">
 <head>
@@ -186,16 +187,16 @@
 
     <!-- TOP NAVIGATION BAR -->
     <header class="sticky top-0 z-30 bg-ui-bg border-b border-hairline">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
             
             <!-- Brand Wordmark + Plain Mark -->
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
                 <svg class="w-5 h-5 text-ui-text shrink-0" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                     <rect x="2" y="3" width="16" height="14" rx="2.5" stroke="currentColor" stroke-width="1.5"/>
                     <path d="M6 8L9 10L6 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                     <line x1="11" y1="12" x2="14" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                 </svg>
-                <div class="flex items-baseline gap-2">
+                <div class="flex items-baseline gap-1.5 sm:gap-2">
                     <h1 class="text-base font-semibold tracking-tight text-ui-text">DistroGuess</h1>
                     <span id="dailyBadge" class="text-xs font-mono text-ui-muted">#1</span>
                     <span id="offlineBadge" class="hidden px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30 font-mono text-[10px]">OFFLINE</span>
@@ -215,13 +216,13 @@
             </div>
 
             <!-- Utility Controls -->
-            <div class="flex items-center gap-1 order-2 sm:order-3">
-                <button id="newEndlessBtn" onclick="startNewEndlessGame()" class="hidden h-8 px-3 rounded-lg bg-ui-raised hover:bg-ui-hover border border-hairline text-ui-text text-xs font-medium transition-colors items-center gap-1.5">
+            <div class="flex items-center gap-0.5 sm:gap-1 order-2 sm:order-3 shrink-0">
+                <button id="newEndlessBtn" onclick="startNewEndlessGame()" class="hidden h-8 px-2 sm:px-3 rounded-lg bg-ui-raised hover:bg-ui-hover border border-hairline text-ui-text text-xs font-medium transition-colors items-center gap-1.5">
                     <span class="material-symbols-outlined text-ui-muted">refresh</span>
                     <span id="newGameBtnText" class="hidden md:inline">Новый</span>
                 </button>
 
-                <button id="giveUpBtn" onclick="surrenderGame()" class="hidden h-8 px-3 rounded-lg hover:bg-ui-raised text-ui-muted hover:text-ui-text text-xs font-medium transition-colors items-center gap-1.5" title="Сдаться">
+                <button id="giveUpBtn" onclick="surrenderGame()" class="hidden h-8 px-2 sm:px-3 rounded-lg hover:bg-ui-raised text-ui-muted hover:text-ui-text text-xs font-medium transition-colors items-center gap-1.5" title="Сдаться">
                     <span class="material-symbols-outlined">flag</span>
                     <span id="giveUpBtnText" class="hidden md:inline">Сдаться</span>
                 </button>
@@ -230,11 +231,11 @@
                     <span class="material-symbols-outlined">help</span>
                 </button>
 
-                <button onclick="openModalWithTab('about')" class="h-8 px-2.5 rounded-lg hover:bg-ui-raised text-ui-muted hover:text-ui-text text-xs font-medium transition-colors flex items-center gap-1.5" title="О проекте">
+                <button onclick="openModalWithTab('about')" class="h-8 px-2 sm:px-2.5 rounded-lg hover:bg-ui-raised text-ui-muted hover:text-ui-text text-xs font-medium transition-colors flex items-center gap-1.5 whitespace-nowrap" title="О проекте">
                     <span id="aboutBtnLabel">О проекте</span>
                 </button>
 
-                <button onclick="toggleLanguage()" class="h-8 px-2.5 rounded-lg hover:bg-ui-raised text-ui-muted hover:text-ui-text text-xs font-mono font-medium transition-colors">
+                <button onclick="toggleLanguage()" class="h-8 px-2 sm:px-2.5 rounded-lg hover:bg-ui-raised text-ui-muted hover:text-ui-text text-xs font-mono font-medium transition-colors">
                     <span id="langBadge">RU</span>
                 </button>
 
